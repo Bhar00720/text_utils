@@ -1,27 +1,42 @@
 # Online Text Tools — Case Converter, Word Counter & String Utilities
 
-> Online Text Tools is a comprehensive text manipulation suite to convert letter cases, sort lines, eliminate duplicate and empty lines, count words and reading time, and extract regex data.
+> Online Text Tools (CORELUME // 06) is a comprehensive, 100% client-side text engineering and editorial suite featuring a 4-workspace studio: Workbench (case suite, line & list engine, regex find/replace, 6 smart extractors, speech proofreading), Side-by-Side LCS Diff Checker, XSS-Safe Markdown Live Studio, and CSV/JSON/TSV/Markdown Data Converter.
 
 Website: https://text-tools.corelumetech.in/
 Developer & Publisher: Corelume Tech (https://corelumetech.in)
+Contact: contact@corelumetech.in
 Privacy Policy: 100% Client-Side Processing. No user data, files, or strings are collected, stored, or transmitted to any server.
 
 ## Overview
-Online Text Tools is a comprehensive text manipulation suite to convert letter cases, sort lines, eliminate duplicate and empty lines, count words and reading time, and extract regex data.
+Online Text Tools is a comprehensive text manipulation suite to convert letter cases (including camelCase, snake_case, kebab-case, CONSTANT_CASE, URL slug), sort and filter lines, eliminate duplicate and empty lines, analyze Flesch-Kincaid readability and n-gram keyword density, compare diffs, preview Markdown safely, and convert tabular formats.
 
-## Core Features
-- Letter case conversion (UPPERCASE, lowercase, smart Title Case)
-- Alphabetical Line Sorting and Line Reversal operations
-- Instant Duplicate Line Remover and Empty Line Stripper
-- Space compressor and line break flattener (Single Line converter)
-- Automated Regex Data Extractor for emails and URLs
-- Live text statistics: Word count, Character count, Sentences, Paragraphs, Reading Time (200 wpm), Speaking Time (130 wpm)
-- Top 5 Keyword Density analyzer with frequency percentages
+## Core Studio Workspaces & Features
+1. **Workbench (Transform & Clean)**:
+   - 50-state Undo / Redo history stack (`Ctrl+Z` / `Ctrl+Y`) with live character delta indicator
+   - 11-mode Case Suite: `UPPERCASE`, `lowercase`, `Title Case`, `Sentence case`, `camelCase`, `PascalCase`, `snake_case`, `kebab-case`, `CONSTANT_CASE`, `URL slug`, `iNvErSe`
+   - Line & List Engine: `Sort A→Z`, `Sort Z→A`, `Sort by Length`, `Numeric Sort`, `Shuffle Lines`, `Reverse Lines`, `Remove Duplicates`, `Remove Empty`, `Trim Lines`, `Collapse Spaces`, `Single Line`, `Strip HTML Tags`, inline Prefix/Suffix applicator, Auto-Numbering, and Line Filter (Keep/Remove matching)
+   - Find & Replace with Regex toggle, Case-Sensitive toggle, and live match count badge
+   - 6 Smart Regex Extractors: Emails, URLs, Hashtags, Numbers, IPv4 Addresses, and Phone Numbers with newline or comma-separated copy
+   - Proofread by Ear via browser Web Speech API (`speechSynthesis`)
+2. **Side-by-Side Diff Checker**:
+   - Pure-JS Longest Common Subsequence (LCS) line-level and word-level highlighted diff viewer
+   - Live similarity percentage, `+added` / `-removed` line counters, and text swapper
+3. **Markdown Live Studio**:
+   - XSS-safe split-pane Markdown editor and HTML renderer (HTML-escaped before formatting, sanitized link schemes)
+   - Supports headings, bold, italic, strikethrough, inline code, fenced code blocks, lists, blockquotes, horizontal rules, links, and GFM tables
+   - One-click Copy HTML, Download `.md`, and Download standalone `.html`
+4. **Data Format Converter**:
+   - Instant bidirectional CSV ↔ JSON ↔ TSV ↔ Markdown Table converter with delimiter auto-detection and RFC-4180 quoted field support
+5. **Deep Editorial Analytics Sidebar**:
+   - Live counts for Words, Characters (with & without spaces), Sentences, Paragraphs, Lines, Reading Time (200 WPM), and Speaking Time (130 WPM)
+   - Flesch-Kincaid Reading Ease (0–100) gauge and Estimated US Grade Level
+   - Social & SEO length meters (`SEO Title 60`, `Meta Desc 160`, `X / Twitter 280`, `LinkedIn 3000`)
+   - 1-word, 2-word, and 3-word N-Gram Keyword Density with Stop Words toggle
 
 ## Benchmarks & Technical Specifications
-- Processes 100,000+ words in under 50 milliseconds
-- 7 Line and whitespace manipulation tools in a single click
-- Real-time statistical calculation without lag
+- Processes 100,000+ words in under 50 milliseconds locally in memory
+- 4 integrated studio workspaces in a single zero-backend interface
+- Real-time statistical, readability, and n-gram calculations without lag
 - 100% Browser-based text processing with complete data confidentiality
 
 ## Ecosystem Tools by Corelume Tech

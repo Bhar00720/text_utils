@@ -43,13 +43,16 @@
         "priceCurrency": "USD"
       },
       "featureList": [
-        "Case conversion (UPPERCASE, lowercase, Title Case)",
-        "Alphabetical Line Sorting and Line Reversal",
-        "Duplicate Line Remover and Empty Line Stripper",
-        "Whitespace trimmer and Line Break flattener",
-        "Automated Regex Extractor for emails and URLs",
-        "Live stats: Words, Characters, Sentences, Paragraphs, Reading & Speaking time",
-        "Keyword Density Analyzer with frequency percentages"
+        "11-mode Case Suite (UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, URL slug, iNvErSe)",
+        "50-step Undo/Redo history stack with live character delta indicator",
+        "Line & List Engine: A-Z/Z-A/Length/Numeric sorting, shuffle, reverse, deduplicate, prefix/suffix applicator, auto-numbering, and line filtering",
+        "Regex and Case-Sensitive Find & Replace with live match count preview",
+        "6 Smart Regex Extractors (Emails, URLs, Hashtags, Numbers, IPv4 Addresses, Phone Numbers)",
+        "Proofread by Ear via Web Speech API read-aloud synthesis",
+        "Side-by-Side LCS line and word-level Diff Checker with similarity score",
+        "XSS-safe Split-Pane Markdown Live Studio with HTML export",
+        "Instant CSV, JSON, TSV, and Markdown Table Format Converter",
+        "Flesch-Kincaid Reading Ease, US Grade Level, Social/SEO length meters, and 1-to-3 N-Gram Keyword Density"
       ],
       "author": {
         "@type": "Organization",
@@ -105,23 +108,31 @@
           "name": "How does the Duplicate Line Remover handle large lists of text?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Our duplicate line remover splits text into individual lines and utilizes an in-memory Set data structure, allowing it to de-duplicate tens of thousands of lines in milliseconds with O(N) algorithmic efficiency."
+            "text": "Our duplicate line remover splits text into individual lines and uses an in-memory Set data structure, de-duplicating tens of thousands of lines in milliseconds with O(N) efficiency while preserving original line order."
           }
         },
         {
           "@type": "Question",
-          "name": "How are reading time and speaking time estimated?",
+          "name": "How are reading time, speaking time, and Flesch-Kincaid readability calculated?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Reading time is calculated using the international standard average of 200 words per minute (WPM) for silent reading, while speaking time is calculated at 130 WPM for natural speech cadence."
+            "text": "Reading time uses 200 words per minute (WPM), speaking time uses 130 WPM, and Flesch-Kincaid Reading Ease (0-100) plus Estimated US Grade Level are computed locally using word, sentence, and syllable counts."
           }
         },
         {
           "@type": "Question",
-          "name": "Can I extract all email addresses or URLs from messy text?",
+          "name": "Are the Diff Checker, Markdown Live Studio, and Data Converter safe against XSS?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Simply paste your text and click \"Ext. Emails\" or \"Ext. URLs\". The tool executes regex pattern matching and presents all unique extracted matches in a clean modal ready to copy."
+            "text": "Yes. Both the LCS Diff Checker and Markdown Live Studio HTML-escape all user input before rendering formatting tags and sanitize link schemes so untrusted markup cannot execute scripts."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I extract emails, URLs, IPv4 addresses, or convert CSV/JSON/TSV/Markdown tables?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The Workbench includes 6 one-click regex extractors (Emails, URLs, Hashtags, Numbers, IPv4, Phones) with newline or comma copy, while the Data Converter tab converts between CSV, JSON, TSV, and Markdown tables with delimiter auto-detection."
           }
         },
         {
@@ -129,7 +140,7 @@
           "name": "Is my text private when using Online Text Tools?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, completely private. All string operations, regex parsing, and frequency counting happen inside your browser DOM. Your text is never uploaded, logged, or analyzed on any external server."
+            "text": "Yes, completely private. Every transformation, diff calculation, Markdown preview, data conversion, and readability metric executes locally in your browser without uploading or logging your text."
           }
         }
       ]
@@ -137,392 +148,695 @@
   ]
 }
     </script>
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Theme FOUC Prevention -->
+    <script>
+      (function(){
+        try {
+          var t = localStorage.getItem('corelume-theme') || 'light';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch(e) { document.documentElement.setAttribute('data-theme', 'light'); }
+      })();
+    </script>
+
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://quge5.com/88/tag.min.js" data-zone="266628" async data-cfasync="false"></script>
     <link rel="icon" href="favicon.jpg" type="image/jpeg">
 </head>
 <body>
-    <div class="app-container">
 
+    <!-- Top Studio Bar -->
+    <header class="studio-topbar">
+        <div class="topbar-inner">
+            <div class="brand-lockup">
+                <span class="brand-badge" aria-hidden="true"><i class="fa-solid fa-align-left"></i></span>
+                <span class="brand-serial">CORELUME // 06</span>
+                <span class="led-dot" title="Client-side engine active"></span>
+                <span class="client-pill">CLIENT-SIDE</span>
+            </div>
 
-        <header class="header">
-            <h1><i class="fa-solid fa-text-height"></i> Online Text Tools — Case Converter, Word Counter & String Utilities</h1>
-            <p>Count, format, and manipulate your text instantly.</p>
-        </header>
+            <nav class="suite-nav" aria-label="Corelume Tools Suite">
+                <a class="suite-link" href="https://calculator.corelumetech.in/">Calculator</a>
+                <a class="suite-link" href="https://color-generator.corelumetech.in/">Color</a>
+                <a class="suite-link" href="https://dev-tools.corelumetech.in/">Dev</a>
+                <a class="suite-link" href="https://password-generator.corelumetech.in/">Password</a>
+                <a class="suite-link" href="https://qr-generator.corelumetech.in/">QR</a>
+                <a class="suite-link active" href="https://text-tools.corelumetech.in/" aria-current="page">Text</a>
+            </nav>
 
-        <main class="main-content">
-            <div class="stats-container">
-                <div class="stat-box">
-                    <span class="stat-label">Words</span>
-                    <span class="stat-value" id="word-count">0</span>
+            <div class="studio-controls">
+                <button id="btn-shortcuts" class="icon-chip" type="button" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">
+                    <i class="fa-regular fa-keyboard"></i>
+                </button>
+                <button id="btn-sfx-toggle" class="icon-chip" type="button" title="Toggle Tactile Click Audio">
+                    <i class="fa-solid fa-volume-xmark"></i><span>SFX</span>
+                </button>
+                <button id="btn-theme-toggle" class="icon-chip" type="button" title="Toggle Paper Light / Studio Dark" aria-label="Toggle Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tactile Hardware Hero Header -->
+    <section class="tool-hero reveal-1">
+        <div class="tool-hero-copy">
+            <h1>Online Text Tools — Case Converter, Word Counter &amp; String Utilities</h1>
+            <p>Editorial text workbench with 11 case conversions, LCS diff checker, Markdown studio, data converter, and Flesch-Kincaid analytics.</p>
+        </div>
+        <div class="hero-pills">
+            <span class="status-pill"><i class="fa-solid fa-shield-halved"></i> 100% Client-Side</span>
+            <span class="status-pill"><i class="fa-solid fa-layer-group"></i> 4 Studio Workspaces</span>
+            <span class="status-pill"><i class="fa-solid fa-bolt"></i> Sub-50ms Engine</span>
+        </div>
+    </section>
+
+    <main class="studio-shell">
+        <!-- 4 Studio Workspace Tabs -->
+        <div class="workspace-tabs reveal-2" role="tablist" aria-label="Text Studio Workspaces">
+            <button class="workspace-tab active" type="button" role="tab" aria-selected="true" data-workspace="workbench">
+                <i class="fa-solid fa-sliders"></i>
+                <span>Workbench</span>
+                <span class="tab-kbd">1</span>
+            </button>
+            <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="diff">
+                <i class="fa-solid fa-code-compare"></i>
+                <span>Diff Checker</span>
+                <span class="tab-kbd">2</span>
+            </button>
+            <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="markdown">
+                <i class="fa-brands fa-markdown"></i>
+                <span>Markdown Studio</span>
+                <span class="tab-kbd">3</span>
+            </button>
+            <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace="converter">
+                <i class="fa-solid fa-table-columns"></i>
+                <span>Data Converter</span>
+                <span class="tab-kbd">4</span>
+            </button>
+        </div>
+
+        <!-- =========================================================
+             WORKSPACE 1: WORKBENCH + ANALYTICS SIDEBAR
+             ========================================================= -->
+        <section id="ws-workbench" class="workspace-panel active reveal-3" role="tabpanel">
+            <div class="workbench-grid">
+                <!-- Left Main Editor & Tool Racks -->
+                <div class="workbench-main">
+                    <div class="panel">
+                        <div class="editor-toolbar">
+                            <div class="toolbar-group">
+                                <button class="btn-tactile btn-sm" id="btn-undo" type="button" title="Undo (Ctrl+Z)" disabled>
+                                    <i class="fa-solid fa-rotate-left"></i> Undo
+                                </button>
+                                <button class="btn-tactile btn-sm" id="btn-redo" type="button" title="Redo (Ctrl+Y)" disabled>
+                                    <i class="fa-solid fa-rotate-right"></i> Redo
+                                </button>
+                                <span id="char-delta-badge" class="mono-badge" title="Character count delta from last transform">0 chars</span>
+                            </div>
+                            <div class="toolbar-group">
+                                <button class="btn-tactile btn-sm" id="btn-sample" type="button" title="Load sample editorial text">
+                                    <i class="fa-solid fa-flask"></i> Sample
+                                </button>
+                                <button class="btn-tactile btn-sm" id="btn-speak" type="button" title="Proofread aloud using Web Speech API">
+                                    <i class="fa-solid fa-volume-high"></i> Read Aloud
+                                </button>
+                                <button class="btn-tactile btn-sm btn-good-soft" id="btn-copy" type="button" title="Copy editor text">
+                                    <i class="fa-regular fa-copy"></i> Copy
+                                </button>
+                                <button class="btn-tactile btn-sm" id="btn-download-txt" type="button" title="Download as .txt">
+                                    <i class="fa-solid fa-download"></i> .txt
+                                </button>
+                                <button class="btn-tactile btn-sm btn-danger-soft" id="btn-clear" type="button" title="Clear editor">
+                                    <i class="fa-solid fa-trash-can"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <textarea id="text-input" class="studio-textarea" placeholder="Type or paste your draft, code identifiers, CSV list, or raw logs here..."></textarea>
+
+                        <!-- Case Suite -->
+                        <div class="rack-block">
+                            <div class="section-label">
+                                <span><i class="fa-solid fa-font"></i> Case Conversion Suite</span>
+                                <span>11 modes</span>
+                            </div>
+                            <div class="chip-grid">
+                                <button class="btn-tactile btn-sm btn-accent" id="btn-uppercase" type="button">UPPERCASE</button>
+                                <button class="btn-tactile btn-sm btn-accent" id="btn-lowercase" type="button">lowercase</button>
+                                <button class="btn-tactile btn-sm btn-accent" id="btn-titlecase" type="button">Title Case</button>
+                                <button class="btn-tactile btn-sm" id="btn-sentencecase" type="button">Sentence case</button>
+                                <button class="btn-tactile btn-sm" id="btn-camelcase" type="button">camelCase</button>
+                                <button class="btn-tactile btn-sm" id="btn-pascalcase" type="button">PascalCase</button>
+                                <button class="btn-tactile btn-sm" id="btn-snakecase" type="button">snake_case</button>
+                                <button class="btn-tactile btn-sm" id="btn-kebabcase" type="button">kebab-case</button>
+                                <button class="btn-tactile btn-sm" id="btn-constantcase" type="button">CONSTANT_CASE</button>
+                                <button class="btn-tactile btn-sm" id="btn-slug" type="button">URL slug</button>
+                                <button class="btn-tactile btn-sm" id="btn-inversecase" type="button">iNvErSe</button>
+                            </div>
+                        </div>
+
+                        <!-- Line & List Engine -->
+                        <div class="rack-block">
+                            <div class="section-label">
+                                <span><i class="fa-solid fa-bars-staggered"></i> Line &amp; List Engine</span>
+                                <span>O(N) transforms</span>
+                            </div>
+                            <div class="chip-grid">
+                                <button class="btn-tactile btn-sm" id="btn-sort-lines" type="button"><i class="fa-solid fa-arrow-down-a-z"></i> Sort A→Z</button>
+                                <button class="btn-tactile btn-sm" id="btn-sort-za" type="button"><i class="fa-solid fa-arrow-down-z-a"></i> Sort Z→A</button>
+                                <button class="btn-tactile btn-sm" id="btn-sort-length" type="button"><i class="fa-solid fa-ruler-horizontal"></i> Sort by Length</button>
+                                <button class="btn-tactile btn-sm" id="btn-sort-numeric" type="button"><i class="fa-solid fa-arrow-down-1-9"></i> Numeric Sort</button>
+                                <button class="btn-tactile btn-sm" id="btn-shuffle-lines" type="button"><i class="fa-solid fa-shuffle"></i> Shuffle Lines</button>
+                                <button class="btn-tactile btn-sm" id="btn-reverse-lines" type="button"><i class="fa-solid fa-arrows-up-down"></i> Reverse Lines</button>
+                                <button class="btn-tactile btn-sm" id="btn-remove-duplicates" type="button"><i class="fa-solid fa-filter"></i> Remove Duplicates</button>
+                                <button class="btn-tactile btn-sm" id="btn-remove-empty-lines" type="button"><i class="fa-solid fa-compress"></i> Remove Empty</button>
+                                <button class="btn-tactile btn-sm" id="btn-trim-lines" type="button"><i class="fa-solid fa-scissors"></i> Trim Lines</button>
+                                <button class="btn-tactile btn-sm" id="btn-rem-spaces" type="button"><i class="fa-solid fa-text-width"></i> Collapse Spaces</button>
+                                <button class="btn-tactile btn-sm" id="btn-rem-lines" type="button"><i class="fa-solid fa-align-justify"></i> Single Line</button>
+                                <button class="btn-tactile btn-sm" id="btn-strip-html" type="button"><i class="fa-solid fa-code"></i> Strip HTML Tags</button>
+                            </div>
+
+                            <!-- Prefix / Suffix / Auto-Number -->
+                            <div class="inline-tool-row">
+                                <input type="text" id="prefix-input" class="studio-input" placeholder="Line prefix (e.g. - )">
+                                <input type="text" id="suffix-input" class="studio-input" placeholder="Line suffix (e.g. ;)">
+                                <button class="btn-tactile btn-sm" id="btn-apply-affix" type="button"><i class="fa-solid fa-wand-magic-sparkles"></i> Apply Prefix/Suffix</button>
+                                <button class="btn-tactile btn-sm" id="btn-number-lines" type="button"><i class="fa-solid fa-list-ol"></i> Auto-Number</button>
+                            </div>
+
+                            <!-- Filter Lines -->
+                            <div class="inline-tool-row">
+                                <input type="text" id="filter-input" class="studio-input" placeholder="Filter lines containing query...">
+                                <label class="check-pill"><input type="checkbox" id="filter-case"> Case-Sensitive</label>
+                                <button class="btn-tactile btn-sm" id="btn-filter-keep" type="button"><i class="fa-solid fa-check"></i> Keep Matching</button>
+                                <button class="btn-tactile btn-sm btn-danger-soft" id="btn-filter-remove" type="button"><i class="fa-solid fa-xmark"></i> Remove Matching</button>
+                            </div>
+                        </div>
+
+                        <!-- Find & Replace -->
+                        <div class="rack-block">
+                            <div class="section-label">
+                                <span><i class="fa-solid fa-magnifying-glass"></i> Find &amp; Replace</span>
+                                <span id="find-match-count" class="mono-badge">0 matches</span>
+                            </div>
+                            <div class="inline-tool-row" style="margin-top: 0;">
+                                <input type="text" id="find-input" class="studio-input" placeholder="Find pattern...">
+                                <input type="text" id="replace-input" class="studio-input" placeholder="Replace with...">
+                                <label class="check-pill"><input type="checkbox" id="use-regex"> Regex</label>
+                                <label class="check-pill"><input type="checkbox" id="find-case-sensitive"> Case-Sensitive</label>
+                                <button class="btn-tactile btn-sm btn-accent" id="btn-replace" type="button"><i class="fa-solid fa-retweet"></i> Replace All</button>
+                            </div>
+                        </div>
+
+                        <!-- Smart Regex Extractors -->
+                        <div class="rack-block">
+                            <div class="section-label">
+                                <span><i class="fa-solid fa-magnet"></i> Smart Regex Extractors</span>
+                                <span>Unique results</span>
+                            </div>
+                            <div class="chip-grid">
+                                <button class="btn-tactile btn-sm" id="btn-extract-emails" type="button"><i class="fa-solid fa-envelope"></i> Emails</button>
+                                <button class="btn-tactile btn-sm" id="btn-extract-urls" type="button"><i class="fa-solid fa-link"></i> URLs</button>
+                                <button class="btn-tactile btn-sm" id="btn-extract-hashtags" type="button"><i class="fa-solid fa-hashtag"></i> Hashtags</button>
+                                <button class="btn-tactile btn-sm" id="btn-extract-numbers" type="button"><i class="fa-solid fa-calculator"></i> Numbers</button>
+                                <button class="btn-tactile btn-sm" id="btn-extract-ipv4" type="button"><i class="fa-solid fa-network-wired"></i> IPv4 Addresses</button>
+                                <button class="btn-tactile btn-sm" id="btn-extract-phones" type="button"><i class="fa-solid fa-phone"></i> Phone Numbers</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <span class="stat-label">Characters</span>
-                    <span class="stat-value" id="char-count">0</span>
+
+                <!-- Right Column: Deep Editorial Analytics Sidebar -->
+                <aside class="analytics-sidebar" aria-label="Deep Editorial Analytics">
+                    <!-- Core Counts -->
+                    <div class="panel">
+                        <div class="section-label">
+                            <span><i class="fa-solid fa-chart-simple"></i> Live Telemetry</span>
+                            <span>Instant</span>
+                        </div>
+                        <div class="metrics-grid">
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Words</span>
+                                <span class="metric-tile-val" id="word-count">0</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Characters</span>
+                                <span class="metric-tile-val" id="char-count">0</span>
+                                <span class="metric-tile-sub"><span id="char-no-spaces">0</span> no spaces</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Sentences</span>
+                                <span class="metric-tile-val" id="sentence-count">0</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Paragraphs / Lines</span>
+                                <span class="metric-tile-val"><span id="paragraph-count">0</span> / <span id="line-count">0</span></span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Read (200 WPM)</span>
+                                <span class="metric-tile-val" id="read-time">0 sec</span>
+                            </div>
+                            <div class="metric-tile">
+                                <span class="metric-tile-label">Speak (130 WPM)</span>
+                                <span class="metric-tile-val" id="speak-time">0 sec</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Flesch-Kincaid Gauge -->
+                    <div class="panel">
+                        <div class="section-label">
+                            <span><i class="fa-solid fa-gauge-high"></i> Readability Score</span>
+                            <span>Flesch-Kincaid</span>
+                        </div>
+                        <div class="fk-header">
+                            <span class="fk-score-big" id="fk-score">--</span>
+                            <span class="mono-badge" id="fk-grade">Grade --</span>
+                        </div>
+                        <div class="meter-track" aria-hidden="true">
+                            <div class="meter-fill" id="fk-bar"></div>
+                        </div>
+                        <div class="fk-meta">
+                            <span>Ease Index (0–100)</span>
+                            <strong id="fk-label">Enter text to analyze</strong>
+                        </div>
+                    </div>
+
+                    <!-- Social & SEO Length Meters -->
+                    <div class="panel">
+                        <div class="section-label">
+                            <span><i class="fa-solid fa-ruler"></i> Social &amp; SEO Meters</span>
+                            <span>Char limits</span>
+                        </div>
+                        <div class="seo-meter-list">
+                            <div>
+                                <div class="seo-meter-head">
+                                    <span>SEO Title</span>
+                                    <span id="meter-seo-title-val">0 / 60</span>
+                                </div>
+                                <div class="meter-track"><div class="meter-fill" id="meter-seo-title-bar"></div></div>
+                            </div>
+                            <div>
+                                <div class="seo-meter-head">
+                                    <span>Meta Description</span>
+                                    <span id="meter-meta-desc-val">0 / 160</span>
+                                </div>
+                                <div class="meter-track"><div class="meter-fill" id="meter-meta-desc-bar"></div></div>
+                            </div>
+                            <div>
+                                <div class="seo-meter-head">
+                                    <span>X / Twitter Post</span>
+                                    <span id="meter-x-val">0 / 280</span>
+                                </div>
+                                <div class="meter-track"><div class="meter-fill" id="meter-x-bar"></div></div>
+                            </div>
+                            <div>
+                                <div class="seo-meter-head">
+                                    <span>LinkedIn Post</span>
+                                    <span id="meter-linkedin-val">0 / 3000</span>
+                                </div>
+                                <div class="meter-track"><div class="meter-fill" id="meter-linkedin-bar"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- N-Gram Keyword Density -->
+                    <div class="panel">
+                        <div class="section-label">
+                            <span><i class="fa-solid fa-tags"></i> N-Gram Keyword Density</span>
+                        </div>
+                        <div class="ngram-controls">
+                            <div class="seg-group" role="group" aria-label="N-gram length">
+                                <button class="seg-btn active" id="ngram-1" type="button" data-ngram="1">1-word</button>
+                                <button class="seg-btn" id="ngram-2" type="button" data-ngram="2">2-word</button>
+                                <button class="seg-btn" id="ngram-3" type="button" data-ngram="3">3-word</button>
+                            </div>
+                            <label class="check-pill" style="padding: 4px 8px; font-size: 0.74rem;">
+                                <input type="checkbox" id="hide-stopwords" checked> Hide Stop Words
+                            </label>
+                        </div>
+                        <ul id="keyword-density-list" class="density-list">
+                            <li class="density-empty">Start typing to inspect top keyword frequencies.</li>
+                        </ul>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             WORKSPACE 2: SIDE-BY-SIDE DIFF CHECKER
+             ========================================================= -->
+        <section id="ws-diff" class="workspace-panel" role="tabpanel">
+            <div class="panel">
+                <div class="editor-toolbar">
+                    <div class="toolbar-group">
+                        <span class="mono-badge" id="diff-similarity">Similarity: 100%</span>
+                        <span class="mono-badge is-positive" id="diff-added-count">+0 added</span>
+                        <span class="mono-badge is-negative" id="diff-removed-count">-0 removed</span>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn-tactile btn-sm" id="btn-diff-sample" type="button"><i class="fa-solid fa-flask"></i> Sample Diff</button>
+                        <button class="btn-tactile btn-sm" id="btn-diff-swap" type="button"><i class="fa-solid fa-right-left"></i> Swap Texts</button>
+                        <button class="btn-tactile btn-sm btn-danger-soft" id="btn-diff-clear" type="button"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <span class="stat-label">Sentences</span>
-                    <span class="stat-value" id="sentence-count">0</span>
+
+                <div class="split-editors">
+                    <div class="pane-box">
+                        <label for="diff-original">Original Text</label>
+                        <textarea id="diff-original" class="studio-textarea" placeholder="Paste original baseline text..."></textarea>
+                    </div>
+                    <div class="pane-box">
+                        <label for="diff-modified">Modified Text</label>
+                        <textarea id="diff-modified" class="studio-textarea" placeholder="Paste modified revision..."></textarea>
+                    </div>
                 </div>
-                <div class="stat-box">
-                    <span class="stat-label">Paragraphs</span>
-                    <span class="stat-value" id="paragraph-count">0</span>
+
+                <div class="section-label">
+                    <span><i class="fa-solid fa-code-compare"></i> LCS Line &amp; Word-Level Diff Output</span>
+                    <span>XSS-Safe Escaped</span>
+                </div>
+                <div id="diff-output" class="diff-viewer" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             WORKSPACE 3: MARKDOWN LIVE STUDIO
+             ========================================================= -->
+        <section id="ws-markdown" class="workspace-panel" role="tabpanel">
+            <div class="panel">
+                <div class="editor-toolbar">
+                    <div class="toolbar-group">
+                        <span class="mono-badge"><i class="fa-solid fa-shield-halved"></i> Sanitized Pure-JS Renderer</span>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn-tactile btn-sm" id="btn-md-sample" type="button"><i class="fa-solid fa-flask"></i> Sample MD</button>
+                        <button class="btn-tactile btn-sm btn-good-soft" id="btn-md-copy-html" type="button"><i class="fa-regular fa-copy"></i> Copy HTML</button>
+                        <button class="btn-tactile btn-sm" id="btn-md-download-md" type="button"><i class="fa-solid fa-download"></i> .md</button>
+                        <button class="btn-tactile btn-sm btn-accent" id="btn-md-download-html" type="button"><i class="fa-solid fa-file-code"></i> .html</button>
+                        <button class="btn-tactile btn-sm btn-danger-soft" id="btn-md-clear" type="button"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                    </div>
+                </div>
+
+                <div class="md-split">
+                    <div class="pane-box">
+                        <label for="md-input">Markdown Source</label>
+                        <textarea id="md-input" class="studio-textarea md-editor-area" placeholder="# Write Markdown here..."></textarea>
+                    </div>
+                    <div class="pane-box">
+                        <label>Live HTML Preview</label>
+                        <div id="md-preview" class="md-preview-box"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             WORKSPACE 4: DATA FORMAT CONVERTER
+             ========================================================= -->
+        <section id="ws-converter" class="workspace-panel" role="tabpanel">
+            <div class="panel">
+                <div class="editor-toolbar">
+                    <div class="toolbar-group">
+                        <label for="conv-source-format" class="sr-only" style="position:absolute;left:-9999px;">Source Format</label>
+                        <select id="conv-source-format" class="studio-select" title="Source Format">
+                            <option value="auto" selected>Source: Auto-Detect</option>
+                            <option value="csv">Source: CSV</option>
+                            <option value="json">Source: JSON</option>
+                            <option value="tsv">Source: TSV</option>
+                            <option value="markdown">Source: Markdown Table</option>
+                        </select>
+                        <i class="fa-solid fa-arrow-right" style="color: var(--ink-subtle);"></i>
+                        <label for="conv-target-format" class="sr-only" style="position:absolute;left:-9999px;">Target Format</label>
+                        <select id="conv-target-format" class="studio-select" title="Target Format">
+                            <option value="json" selected>Target: JSON</option>
+                            <option value="csv">Target: CSV</option>
+                            <option value="tsv">Target: TSV</option>
+                            <option value="markdown">Target: Markdown Table</option>
+                        </select>
+                        <span id="conv-detected-format" class="mono-badge">Detected: —</span>
+                        <span id="conv-meta" class="mono-badge">0 rows &times; 0 cols</span>
+                    </div>
+                    <div class="toolbar-group">
+                        <button class="btn-tactile btn-sm" id="btn-conv-sample" type="button"><i class="fa-solid fa-flask"></i> Sample Data</button>
+                        <button class="btn-tactile btn-sm" id="btn-conv-swap" type="button"><i class="fa-solid fa-right-left"></i> Use Output</button>
+                        <button class="btn-tactile btn-sm btn-good-soft" id="btn-conv-copy" type="button"><i class="fa-regular fa-copy"></i> Copy Output</button>
+                        <button class="btn-tactile btn-sm btn-accent" id="btn-conv-download" type="button"><i class="fa-solid fa-download"></i> Download</button>
+                        <button class="btn-tactile btn-sm btn-danger-soft" id="btn-conv-clear" type="button"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                    </div>
+                </div>
+
+                <div class="split-editors" style="margin-bottom: 0;">
+                    <div class="pane-box">
+                        <label for="conv-input">Input Data (CSV, JSON Array, TSV, or Markdown Table)</label>
+                        <textarea id="conv-input" class="studio-textarea md-editor-area" placeholder="Paste CSV, JSON, TSV, or Markdown table..."></textarea>
+                    </div>
+                    <div class="pane-box">
+                        <label for="conv-output">Converted Output</label>
+                        <textarea id="conv-output" class="studio-textarea md-editor-area" readonly placeholder="Converted result appears here instantaneously..."></textarea>
+                    </div>
+                </div>
+                <div id="conv-error" class="conv-error-banner" role="alert"></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             SWISS EDITORIAL TECHNICAL SPECIFICATION SHEET
+             ========================================================= -->
+        <section class="panel spec-sheet" aria-label="Technical Specification">
+            <div class="spec-topbar">
+                <div>
+                    <i class="fa-solid fa-shield-halved" style="color: var(--accent-text); margin-right: 6px;"></i>
+                    Engineered &amp; Verified by <strong>Corelume Tools Engineering Team</strong>
+                </div>
+                <div>
+                    <i class="fa-regular fa-clock" style="margin-right: 4px;"></i>
+                    <time datetime="2026-12-11">Updated: December 2026</time> &bull;
+                    <span class="verified-badge">100% Client-Side Verified</span>
                 </div>
             </div>
 
-            <div class="editor-container">
-                <textarea id="text-input" placeholder="Type or paste your text here..."></textarea>
-                <div class="action-buttons">
-                    <button class="btn btn-primary" id="btn-uppercase" title="UPPERCASE"><i class="fa-solid fa-font"></i> Upper</button>
-                    <button class="btn btn-primary" id="btn-lowercase" title="lowercase"><i class="fa-solid fa-a"></i> Lower</button>
-                    <button class="btn btn-primary" id="btn-titlecase" title="Title Case"><i class="fa-solid fa-text-width"></i> Title</button>
-                    <button class="btn btn-secondary" id="btn-sort-lines" title="Sort Lines Alphabetically"><i class="fa-solid fa-sort-alpha-down"></i> Sort Lines</button>
-                    <button class="btn btn-secondary" id="btn-reverse-lines" title="Reverse Line Order"><i class="fa-solid fa-arrow-down-up-across-line"></i> Reverse Lines</button>
-                    <button class="btn btn-secondary" id="btn-remove-duplicates" title="Remove Duplicate Lines"><i class="fa-solid fa-filter"></i> Rem. Duplicates</button>
-                    <button class="btn btn-secondary" id="btn-remove-empty-lines" title="Remove Empty Lines"><i class="fa-solid fa-bars-staggered"></i> Rem. Empty Lines</button>
-                    <button class="btn btn-secondary" id="btn-rem-spaces" title="Remove extra spaces"><i class="fa-solid fa-compress"></i> Trim Spaces</button>
-                    <button class="btn btn-secondary" id="btn-rem-lines" title="Remove line breaks"><i class="fa-solid fa-align-justify"></i> Single Line</button>
-                    <button class="btn btn-secondary" id="btn-extract-emails" title="Extract Emails"><i class="fa-solid fa-envelope"></i> Ext. Emails</button>
-                    <button class="btn btn-secondary" id="btn-extract-urls" title="Extract URLs"><i class="fa-solid fa-link"></i> Ext. URLs</button>
-                    <button class="btn btn-copy" id="btn-copy"><i class="fa-regular fa-copy"></i> Copy</button>
-                    <button class="btn btn-danger" id="btn-clear"><i class="fa-solid fa-trash-can"></i> Clear</button>
+            <div class="spec-upper-grid">
+                <div>
+                    <h2>About Online Text Tools</h2>
+                    <p class="spec-lead">
+                        Online Text Tools (<strong>CORELUME // 06</strong>) is a browser-native editorial and developer text suite built to transform letter cases, sort and filter large lists, inspect Flesch-Kincaid readability and n-gram keyword density, compare revisions with LCS diff highlighting, preview sanitized Markdown, and convert structured CSV, JSON, TSV, and Markdown tables.
+                    </p>
+                    <div class="benchmark-grid">
+                        <div class="benchmark-tile">
+                            <div class="benchmark-val">100k+</div>
+                            <div class="benchmark-label">Words analyzed in &lt;50ms</div>
+                        </div>
+                        <div class="benchmark-tile">
+                            <div class="benchmark-val">4 Modes</div>
+                            <div class="benchmark-label">Workbench, Diff, MD, Data</div>
+                        </div>
+                        <div class="benchmark-tile">
+                            <div class="benchmark-val">50 Steps</div>
+                            <div class="benchmark-label">Undo/Redo history stack</div>
+                        </div>
+                        <div class="benchmark-tile">
+                            <div class="benchmark-val">100%</div>
+                            <div class="benchmark-label">Local DOM execution</div>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="tools-container card" style="padding: 20px; margin-bottom: 20px;">
-                <h3 style="color: var(--accent-color); margin-bottom: 15px; font-size: 1.1rem;">Find & Replace</h3>
-                <div class="find-replace-form" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                    <input type="text" id="find-input" placeholder="Find..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-primary); min-width: 150px;">
-                    <input type="text" id="replace-input" placeholder="Replace with..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-primary); min-width: 150px;">
-                    <label style="display: flex; align-items: center; gap: 5px; color: var(--text-secondary); cursor: pointer;"><input type="checkbox" id="use-regex"> Regex</label>
-                    <button class="btn btn-primary" id="btn-replace"><i class="fa-solid fa-retweet"></i> Replace All</button>
-                </div>
-            </div>
 
-            <div class="bottom-layout">
-
-                <!-- Reading Time Info -->
-                <div class="info-card">
-                    <h3>Reading & Speaking</h3>
-                    <p>Estimated Reading Time: <span id="read-time">0 min</span></p>
-                    <p>Estimated Speaking Time: <span id="speak-time">0 min</span></p>
-                </div>
-                <div class="info-card">
-                    <h3>Keyword Density</h3>
-                    <ul id="keyword-density-list" style="list-style: none; color: var(--text-secondary); padding: 0;">
-                        <li>No data yet...</li>
+                <div class="takeaways-box">
+                    <h3>Key Capabilities &amp; Architecture</h3>
+                    <ul class="takeaways-list">
+                        <li><i class="fa-solid fa-circle-check"></i><span><strong>11 Case Modes &amp; Line Engine:</strong> Convert camelCase, snake_case, slugs, and CONSTANT_CASE; sort numerically or by length; filter, number, and affix lines.</span></li>
+                        <li><i class="fa-solid fa-circle-check"></i><span><strong>Editorial Analytics:</strong> Live Flesch-Kincaid Reading Ease, US Grade Level, SEO/Social meters, and 1/2/3-gram density with stop-word filtering.</span></li>
+                        <li><i class="fa-solid fa-circle-check"></i><span><strong>LCS Diff &amp; Markdown Studio:</strong> Side-by-side word-highlighted diffs and pure-JS Markdown preview with strict XSS HTML escaping.</span></li>
+                        <li><i class="fa-solid fa-circle-check"></i><span><strong>Tabular Format Bridge:</strong> Bidirectional CSV, JSON, TSV, and Markdown table converter with RFC-4180 quote handling and auto-detection.</span></li>
+                        <li><i class="fa-solid fa-circle-check"></i><span><strong>Accessibility &amp; Ear Proofing:</strong> Built-in Web Speech API read-aloud synthesis, tactile keyboard shortcuts, and Paper Light / Studio Dark modes.</span></li>
                     </ul>
                 </div>
             </div>
 
-            <!-- Modal for Extracted Data -->
-            <div id="data-modal" class="modal card" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2000; width: 90%; max-width: 500px; padding: 25px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 id="modal-title" style="color: var(--accent-color); font-size: 1.2rem;">Extracted Data</h3>
-                    <button id="close-modal" style="background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer;">&times;</button>
-                </div>
-                <textarea id="modal-content" readonly style="width: 100%; height: 200px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px; margin-bottom: 15px; resize: none;"></textarea>
-                <button class="btn btn-copy" id="btn-copy-modal" style="width: 100%; justify-content: center;"><i class="fa-regular fa-copy"></i> Copy to Clipboard</button>
+            <h3>Capability Matrix</h3>
+            <div class="table-wrap">
+                <table class="spec-table">
+                    <thead>
+                        <tr>
+                            <th>Capability</th>
+                            <th class="col-center">Online Text Tools (CORELUME // 06)</th>
+                            <th class="col-center">Standard Text Counters</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Case &amp; Code Identifier Suite</strong></td>
+                            <td class="col-center yes-cell"><i class="fa-solid fa-check"></i> 11 modes (incl. camelCase, snake_case, slug)</td>
+                            <td class="col-center">Upper / Lower / Title only</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Line Engine, Regex Find &amp; 6 Extractors</strong></td>
+                            <td class="col-center yes-cell"><i class="fa-solid fa-check"></i> Numeric/length sort, filter, match count, IPv4/phone</td>
+                            <td class="col-center">Separate utilities required</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Editorial Readability &amp; SEO Meters</strong></td>
+                            <td class="col-center yes-cell"><i class="fa-solid fa-check"></i> Flesch-Kincaid + Grade Level + 1–3 N-Grams</td>
+                            <td class="col-center">Basic word/char count only</td>
+                        </tr>
+                        <tr>
+                            <td><strong>LCS Diff, Markdown Studio &amp; CSV/JSON</strong></td>
+                            <td class="col-center yes-cell"><i class="fa-solid fa-check"></i> Integrated 4-workspace studio</td>
+                            <td class="col-center">Not included</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Data Privacy</strong></td>
+                            <td class="col-center yes-cell"><i class="fa-solid fa-check"></i> Zero server uploads</td>
+                            <td class="col-center">Often sends text to APIs</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <div id="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 1999;"></div>
 
-            
-
-    
-        
-    
-
-
-    
-    
-
-
-  
-            
-    <!-- Rich SEO & EEAT Authority Section -->
-    <section class="seo-footer card" style="margin-top: 35px; padding: 32px 24px; border-radius: 16px; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); grid-column: 1 / -1; width: 100%;">
-        
-        <!-- Author Byline & Content Freshness -->
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 14px; margin-bottom: 24px; font-size: 0.85rem; color: #94a3b8;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-shield-halved" style="color: #38bdf8;"></i>
-                <span>Engineered & Verified by <strong>Corelume Tools Engineering Team</strong></span>
+            <h3>Frequently Asked Questions</h3>
+            <div class="faq-list">
+                <details class="faq-item">
+                    <summary>How does the Duplicate Line Remover handle large lists of text?</summary>
+                    <p>It splits your text by line and passes lines through an in-memory JavaScript <code>Set</code>, eliminating duplicates in O(N) linear time while preserving the first occurrence order of tens of thousands of lines in milliseconds.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>How are reading time, speaking time, and Flesch-Kincaid readability calculated?</summary>
+                    <p>Reading time uses the 200 WPM silent reading benchmark and speaking time uses 130 WPM. Flesch-Kincaid Reading Ease (0–100) and Estimated US Grade Level use word count, sentence count, and a clean English syllable-counting heuristic.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Are the Diff Checker and Markdown Live Studio safe against XSS?</summary>
+                    <p>Yes. Every character in the Diff Checker and Markdown Studio is HTML-escaped prior to inserting safe formatting elements, and Markdown link destinations are checked against an allowlist of safe schemes (<code>http:</code>, <code>https:</code>, <code>mailto:</code>, <code>#</code>, <code>/</code>).</p>
+                </details>
+                <details class="faq-item">
+                    <summary>What formats does the Data Format Converter support?</summary>
+                    <p>It auto-detects or manually parses CSV (including quoted fields containing commas and escaped quotes), JSON arrays of objects or arrays, TSV tab-delimited sheets, and GitHub-flavored Markdown pipe tables, converting instantaneously to any of the four target formats.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Is my text private when using Online Text Tools?</summary>
+                    <p>Yes. All transformations, regex extractions, speech synthesis, diff comparisons, and format conversions run locally inside your browser. Your text is never uploaded, stored, or logged on any external server.</p>
+                </details>
             </div>
-            <div>
-                <i class="fa-regular fa-clock" style="margin-right: 4px;"></i>
-                <time datetime="2026-10-26">Updated: October 2026</time> &bull; <span style="color: #10b981; font-weight: 600;">100% Client-Side Verified</span>
+        </section>
+
+        <!-- Cross-Linking & Legal Footer -->
+        <footer class="panel studio-footer">
+            <div class="footer-suite-links">
+                <strong>Corelume Tools Suite:</strong>
+                <a href="https://calculator.corelumetech.in/">Calculator</a>
+                <a href="https://color-generator.corelumetech.in/">Color Generator</a>
+                <a href="https://dev-tools.corelumetech.in/">Dev Tools</a>
+                <a href="https://password-generator.corelumetech.in/">Password Generator</a>
+                <a href="https://qr-generator.corelumetech.in/">QR Generator</a>
+                <a href="https://text-tools.corelumetech.in/">Text Tools</a>
             </div>
-        </div>
-
-        <!-- Direct Answer Definition -->
-        <h2 style="font-size: 1.6rem; color: #f8fafc; margin-bottom: 12px; font-weight: 700;">About Online Text Tools</h2>
-        <p style="color: #e2e8f0; font-size: 1.05rem; line-height: 1.7; margin-bottom: 24px;">Online Text Tools is a comprehensive text manipulation suite to convert letter cases, sort lines, eliminate duplicate and empty lines, count words and reading time, and extract regex data.</p>
-
-        <!-- Benchmark Statistics Grid -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 28px;">
-            
-        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 4px;">100k+</div>
-            <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Words Processed in <50ms</div>
-        </div>
-  
-        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 4px;">11+</div>
-            <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">String Manipulation Tools</div>
-        </div>
-  
-        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 4px;">200 WPM</div>
-            <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Standardized Reading Metric</div>
-        </div>
-  
-        <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px; text-align: center;">
-            <div style="font-size: 1.8rem; font-weight: 800; color: #38bdf8; margin-bottom: 4px;">100%</div>
-            <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Private In-Browser Processing</div>
-        </div>
-  
-        </div>
-
-        <!-- Key Takeaways Box (For AI Citations & Fast Extraction) -->
-        <div style="background: rgba(56, 189, 248, 0.08); border-left: 4px solid #38bdf8; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
-            <h3 style="color: #38bdf8; font-size: 1.15rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-bolt"></i> Key Takeaways & Quick Facts
-            </h3>
-            <ul style="list-style: none; padding: 0; margin: 0; color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">
-                
-        <li style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
-            <i class="fa-solid fa-circle-check" style="color: #10b981; margin-top: 4px; flex-shrink: 0;"></i>
-            <span>Comprehensive formatting suite: convert case, clean whitespace, and flatten multi-line blocks.</span>
-        </li>
-  
-        <li style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
-            <i class="fa-solid fa-circle-check" style="color: #10b981; margin-top: 4px; flex-shrink: 0;"></i>
-            <span>Organize lists instantly by sorting lines alphabetically, reversing order, or purging duplicates.</span>
-        </li>
-  
-        <li style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
-            <i class="fa-solid fa-circle-check" style="color: #10b981; margin-top: 4px; flex-shrink: 0;"></i>
-            <span>Scrape and isolate email addresses and URLs from raw text with one-click regex extractors.</span>
-        </li>
-  
-        <li style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
-            <i class="fa-solid fa-circle-check" style="color: #10b981; margin-top: 4px; flex-shrink: 0;"></i>
-            <span>Track comprehensive writing metrics including reading time, speaking duration, and keyword density.</span>
-        </li>
-  
-        <li style="margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px;">
-            <i class="fa-solid fa-circle-check" style="color: #10b981; margin-top: 4px; flex-shrink: 0;"></i>
-            <span>Secure, client-side execution ensures your proprietary articles and datasets remain completely private.</span>
-        </li>
-  
-            </ul>
-        </div>
-
-        <!-- Feature Specification & Comparison Table -->
-        <h3 style="font-size: 1.25rem; color: #f8fafc; margin-bottom: 14px; font-weight: 600;">How Online Text Tools Compares</h3>
-        <div style="overflow-x: auto; margin-bottom: 32px;">
-            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; color: #cbd5e1; background: rgba(0, 0, 0, 0.2); border-radius: 10px; overflow: hidden;">
-                <thead>
-                    <tr style="background: rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.15);">
-                        <th style="padding: 12px 14px; color: #f8fafc;">Feature</th>
-                        <th style="padding: 12px 14px; color: #38bdf8; text-align: center;">Online Text Tools</th>
-                        <th style="padding: 12px 14px; color: #94a3b8; text-align: center;">Standard Web Tools</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    
-        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <td style="padding: 12px 14px; font-weight: 500;">List Utilities (Sort Lines, Remove Duplicates & Blank Lines)</td>
-            <td style="padding: 12px 14px; color: #10b981; font-weight: 600; text-align: center;"><i class="fa-solid fa-check"></i> Yes</td>
-            <td style="padding: 12px 14px; color: #94a3b8; text-align: center;">Limited to basic case swap</td>
-        </tr>
-  
-        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <td style="padding: 12px 14px; font-weight: 500;">Automated Regex Data Extraction (Emails & URLs)</td>
-            <td style="padding: 12px 14px; color: #10b981; font-weight: 600; text-align: center;"><i class="fa-solid fa-check"></i> Yes</td>
-            <td style="padding: 12px 14px; color: #94a3b8; text-align: center;">Requires separate scraping tool</td>
-        </tr>
-  
-        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <td style="padding: 12px 14px; font-weight: 500;">Live Keyword Density & Reading Time Metrics</td>
-            <td style="padding: 12px 14px; color: #10b981; font-weight: 600; text-align: center;"><i class="fa-solid fa-check"></i> Yes</td>
-            <td style="padding: 12px 14px; color: #94a3b8; text-align: center;">Basic character count only</td>
-        </tr>
-  
-        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <td style="padding: 12px 14px; font-weight: 500;">Instant Processing of 100,000+ Words in Memory</td>
-            <td style="padding: 12px 14px; color: #10b981; font-weight: 600; text-align: center;"><i class="fa-solid fa-check"></i> Yes</td>
-            <td style="padding: 12px 14px; color: #94a3b8; text-align: center;">Freezes on large documents</td>
-        </tr>
-  
-        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <td style="padding: 12px 14px; font-weight: 500;">100% Confidential In-Browser Execution</td>
-            <td style="padding: 12px 14px; color: #10b981; font-weight: 600; text-align: center;"><i class="fa-solid fa-check"></i> Yes</td>
-            <td style="padding: 12px 14px; color: #94a3b8; text-align: center;">Sends text to cloud endpoints</td>
-        </tr>
-  
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Semantic FAQ Section -->
-        <h2 style="font-size: 1.45rem; color: #f8fafc; margin-bottom: 16px; font-weight: 700;">Frequently Asked Questions</h2>
-        <div>
-            
-        <article style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;">
-            <h3 style="color: #f8fafc; font-size: 1.1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-circle-question" style="color: #38bdf8;"></i> How does the Duplicate Line Remover handle large lists of text?
-            </h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin: 0; font-size: 0.95rem;">Our duplicate line remover splits text into individual lines and utilizes an in-memory Set data structure, allowing it to de-duplicate tens of thousands of lines in milliseconds with O(N) algorithmic efficiency.</p>
-        </article>
-  
-        <article style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;">
-            <h3 style="color: #f8fafc; font-size: 1.1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-circle-question" style="color: #38bdf8;"></i> How are reading time and speaking time estimated?
-            </h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin: 0; font-size: 0.95rem;">Reading time is calculated using the international standard average of 200 words per minute (WPM) for silent reading, while speaking time is calculated at 130 WPM for natural speech cadence.</p>
-        </article>
-  
-        <article style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;">
-            <h3 style="color: #f8fafc; font-size: 1.1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-circle-question" style="color: #38bdf8;"></i> Can I extract all email addresses or URLs from messy text?
-            </h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin: 0; font-size: 0.95rem;">Yes. Simply paste your text and click "Ext. Emails" or "Ext. URLs". The tool executes regex pattern matching and presents all unique extracted matches in a clean modal ready to copy.</p>
-        </article>
-  
-        <article style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px;">
-            <h3 style="color: #f8fafc; font-size: 1.1rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-circle-question" style="color: #38bdf8;"></i> Is my text private when using Online Text Tools?
-            </h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin: 0; font-size: 0.95rem;">Yes, completely private. All string operations, regex parsing, and frequency counting happen inside your browser DOM. Your text is never uploaded, logged, or analyzed on any external server.</p>
-        </article>
-  
-        </div>
-    </section>
-
-    
-    <!-- Trust, Authority & Cross-Linking Footer -->
-    <footer class="card cross-link-footer" style="text-align: center; margin-top: 40px; padding: 28px 20px; border-radius: 16px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); width: 100%; grid-column: 1 / -1;">
-        <div style="margin-bottom: 18px;">
-            <p style="margin: 0; font-size: 0.95rem; color: #cbd5e1;"><strong>Corelume Tools Suite:</strong> 
-                <a href="https://calculator.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">Calculator</a> | 
-                <a href="https://color-generator.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">Color Generator</a> | 
-                <a href="https://dev-tools.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">Dev Tools</a> | 
-                <a href="https://password-generator.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">Password Generator</a> | 
-                <a href="https://qr-generator.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">QR Generator</a> | 
-                <a href="https://text-tools.corelumetech.in/" style="color: #a5b4fc; text-decoration: none; margin: 0 8px; font-weight: 500;">Text Tools</a>
+            <div class="footer-legal-links">
+                <a href="#about" class="open-legal-modal" data-tab="about">About</a> &bull;
+                <a href="#privacy" class="open-legal-modal" data-tab="privacy">Privacy Policy</a> &bull;
+                <a href="#terms" class="open-legal-modal" data-tab="terms">Terms of Service</a> &bull;
+                <a href="#contact" class="open-legal-modal" data-tab="contact">Contact Support</a> &bull;
+                <a href="https://text-tools.corelumetech.in/llms.txt" target="_blank" rel="noopener">llms.txt</a>
+            </div>
+            <p class="footer-copy">
+                &copy; 2024&ndash;2026 <strong>Corelume Tech</strong>. All rights reserved. 100% Client-Side Processing &bull; No Server Storage &bull; Private &amp; Secure.
             </p>
+        </footer>
+    </main>
+
+    <!-- Extracted Data Modal -->
+    <div id="data-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="modal-title">Extracted Data</h3>
+                <button id="close-modal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+            </div>
+            <textarea id="modal-content" class="studio-textarea" readonly style="min-height: 220px; margin-bottom: 14px;"></textarea>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-tactile btn-accent" id="btn-copy-modal" type="button" style="flex: 1;">
+                    <i class="fa-regular fa-copy"></i> Copy Newline-Separated
+                </button>
+                <button class="btn-tactile" id="btn-copy-modal-csv" type="button" style="flex: 1;">
+                    <i class="fa-solid fa-comma"></i> Copy Comma-Separated
+                </button>
+            </div>
         </div>
-        <div style="margin-bottom: 16px; font-size: 0.85rem; color: #94a3b8;">
-            <a href="#about" class="open-legal-modal" data-tab="about" style="color: #94a3b8; text-decoration: none; margin: 0 10px;">About</a> &bull;
-            <a href="#privacy" class="open-legal-modal" data-tab="privacy" style="color: #94a3b8; text-decoration: none; margin: 0 10px;">Privacy Policy</a> &bull;
-            <a href="#terms" class="open-legal-modal" data-tab="terms" style="color: #94a3b8; text-decoration: none; margin: 0 10px;">Terms of Service</a> &bull;
-            <a href="#contact" class="open-legal-modal" data-tab="contact" style="color: #94a3b8; text-decoration: none; margin: 0 10px;">Contact Support</a> &bull;
-            <a href="https://text-tools.corelumetech.in/llms.txt" target="_blank" style="color: #38bdf8; text-decoration: none; margin: 0 10px;">llms.txt</a>
-        </div>
-        <p style="margin: 0; font-size: 0.8rem; color: #64748b;">
-            &copy; 2024&ndash;2026 <strong>Corelume Tech</strong>. All rights reserved. 100% Client-Side Processing &bull; No Server Storage &bull; Private & Secure.
-        </p>
-    </footer>
-
-        </main>
-
-
     </div>
-    <!-- Toast Notification -->
-    <div id="toast" class="toast">Copied to clipboard!</div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div id="shortcuts-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="shortcuts-title"><i class="fa-regular fa-keyboard" style="color: var(--accent-text); margin-right: 8px;"></i>Keyboard Shortcuts</h3>
+                <button id="close-shortcuts-modal" class="modal-close-btn" type="button" aria-label="Close shortcuts">&times;</button>
+            </div>
+            <div class="shortcut-grid">
+                <div class="shortcut-row"><span>Undo / Redo Workbench Transform</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></span></div>
+                <div class="shortcut-row"><span>Switch Studio Workspace (when not typing)</span><span><kbd>1</kbd> – <kbd>4</kbd></span></div>
+                <div class="shortcut-row"><span>Toggle Paper Light / Studio Dark Theme</span><span><kbd>T</kbd></span></div>
+                <div class="shortcut-row"><span>Open Keyboard Shortcuts Help</span><span><kbd>?</kbd></span></div>
+                <div class="shortcut-row"><span>Close Any Open Modal</span><span><kbd>Esc</kbd></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legal & Transparency Modal -->
+    <div id="legal-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Legal and Transparency Information">
+        <div class="modal-card modal-lg">
+            <div class="modal-head">
+                <h3>Corelume Studio — Legal &amp; Transparency</h3>
+                <button id="legal-modal-close" class="modal-close-btn" type="button" aria-label="Close legal modal">&times;</button>
+            </div>
+            <div class="legal-tabs">
+                <button id="tab-about" class="legal-tab-btn active" type="button">About Us</button>
+                <button id="tab-privacy" class="legal-tab-btn" type="button">Privacy Policy</button>
+                <button id="tab-terms" class="legal-tab-btn" type="button">Terms of Service</button>
+                <button id="tab-contact" class="legal-tab-btn" type="button">Contact</button>
+            </div>
+
+            <div id="content-about" class="legal-content active">
+                <h4>About Corelume Tools</h4>
+                <p>Corelume Tech creates fast, privacy-focused, 100% client-side web utility tools for developers, designers, writers, and power users worldwide.</p>
+                <p>Our mission is to provide fast, privacy-focused web utilities that never compromise your personal data. We keep all core utilities completely free and supported by non-intrusive advertising, while ensuring every calculation, conversion, string transformation, and analysis executes directly inside your browser's local sandbox.</p>
+                <p>Founded &amp; engineered by Corelume Tech. Built with modern web standards, zero tracking cookies for tool inputs, and sub-millisecond execution speeds.</p>
+            </div>
+
+            <div id="content-privacy" class="legal-content">
+                <h4>Privacy Policy (100% Client-Side Guarantee)</h4>
+                <p><strong>Effective Date:</strong> December 2026</p>
+                <p><strong>1. Zero Data Collection:</strong> We do not log, store, inspect, or transmit any inputs, text, documents, CSV/JSON payloads, or diffs you process using our tools. All operations run strictly on your local device.</p>
+                <p><strong>2. Offline Processing:</strong> All algorithms execute within client-side JavaScript contexts without making outbound API requests containing your data. Theme and audio preferences are stored only in your browser's localStorage.</p>
+                <p><strong>3. Client-Side Privacy:</strong> We do not log, profile, or sell your input data. All processed inputs remain in volatile browser memory.</p>
+                <p><strong>4. Advertising Disclosure:</strong> We display third-party advertisements to keep our utilities 100% free for everyone. Advertising partners may use standardized cookies to serve non-intrusive ads. Your proprietary text, documents, and calculations are never shared with or accessible to ad networks.</p>
+                <p>Questions? Contact our Data Protection Officer at <a href="mailto:contact@corelumetech.in">contact@corelumetech.in</a>.</p>
+            </div>
+
+            <div id="content-terms" class="legal-content">
+                <h4>Terms of Service</h4>
+                <p><strong>1. Free License:</strong> Corelume Tools provides all utilities free of charge for personal and commercial usage without requiring an account or subscription.</p>
+                <p><strong>2. As-Is Provision:</strong> Tools are provided on an "as-is" and "as-available" basis without warranties of any kind. While we rigorously test all algorithms, users should independently verify critical outputs.</p>
+                <p><strong>3. Acceptable Use:</strong> Users agree not to misuse or attempt automated denial-of-service against our static hosting infrastructure.</p>
+            </div>
+
+            <div id="content-contact" class="legal-content">
+                <h4>Contact Corelume Support</h4>
+                <p>Have feedback, feature requests, or questions regarding our suite of online tools? We'd love to hear from you!</p>
+                <p><strong>Official Email:</strong> <a href="mailto:contact@corelumetech.in">contact@corelumetech.in</a></p>
+                <p><strong>Developer Organization:</strong> Corelume Tech (https://corelumetech.in)</p>
+                <p><strong>Response Time:</strong> Typically within 24 to 48 business hours.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-blocking Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite">Copied to clipboard!</div>
+
     <script src="script.js"></script>
-
-<!-- Legal & Transparency Modal -->
-<div id="legal-modal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(8px); z-index: 99999; justify-content: center; align-items: center; padding: 20px;">
-    <div style="background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 16px; width: 100%; max-width: 700px; max-height: 85vh; overflow-y: auto; padding: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); position: relative; color: #f8fafc;">
-        <button id="legal-modal-close" style="position: absolute; top: 18px; right: 20px; background: rgba(255, 255, 255, 0.1); border: none; color: #f8fafc; font-size: 1.2rem; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
-        <div style="display: flex; gap: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 15px; margin-bottom: 20px;">
-            <button id="tab-about" class="legal-tab-btn" style="background: none; border: none; color: #38bdf8; font-weight: 600; font-size: 1rem; cursor: pointer;">About Us</button>
-            <button id="tab-privacy" class="legal-tab-btn" style="background: none; border: none; color: #94a3b8; font-weight: 600; font-size: 1rem; cursor: pointer;">Privacy Policy</button>
-            <button id="tab-terms" class="legal-tab-btn" style="background: none; border: none; color: #94a3b8; font-weight: 600; font-size: 1rem; cursor: pointer;">Terms of Service</button>
-            <button id="tab-contact" class="legal-tab-btn" style="background: none; border: none; color: #94a3b8; font-weight: 600; font-size: 1rem; cursor: pointer;">Contact</button>
-        </div>
-        <div id="content-about" class="legal-content">
-            <h3 style="color: #f8fafc; margin-bottom: 12px; font-size: 1.3rem;">About Corelume Tools</h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">Corelume Tech creates fast, privacy-focused, 100% client-side web utility tools for developers, designers, writers, and power users worldwide.</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">Our mission is to provide fast, privacy-focused web utilities that never compromise your personal data. We keep all core utilities completely free and supported by non-intrusive advertising, while ensuring every calculation, conversion, string transformation, and password generation executes directly inside your browser's local sandbox.</p>
-            <p style="color: #cbd5e1; line-height: 1.6;">Founded & engineered by Corelume Tech. Built with modern web standards, zero tracking cookies, and sub-millisecond execution speeds.</p>
-        </div>
-        <div id="content-privacy" class="legal-content" style="display: none;">
-            <h3 style="color: #f8fafc; margin-bottom: 12px; font-size: 1.3rem;">Privacy Policy (100% Client-Side Guarantee)</h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>Effective Date:</strong> October 2026</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>1. Zero Data Collection:</strong> We do not log, store, inspect, or transmit any inputs, text, passwords, images, QR payloads, or files you process using our tools. All operations run strictly on your local device.</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>2. Offline Processing:</strong> All algorithms execute within client-side JavaScript Web Workers and Canvas contexts without making outbound API requests containing your data.</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>3. Client-Side Privacy: We do not log, profile, or sell your input data. All processed inputs remain in volatile browser memory.
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>4. Advertising Disclosure:</strong> We display third-party advertisements to keep our utilities 100% free for everyone. Advertising partners may use standardized cookies to serve non-intrusive ads. Your proprietary text, passwords, images, and calculations are never shared with or accessible to ad networks.</p>
-            <p style="color: #cbd5e1; line-height: 1.6;">Questions? Contact our Data Protection Officer at <a href="mailto:contact@corelumetech.in" style="color: #38bdf8;">contact@corelumetech.in</a>.</p>
-        </div>
-        <div id="content-terms" class="legal-content" style="display: none;">
-            <h3 style="color: #f8fafc; margin-bottom: 12px; font-size: 1.3rem;">Terms of Service</h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>1. Free License:</strong> Corelume Tools provides all utilities free of charge for personal and commercial usage without requiring an account or subscription.</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;"><strong>2. As-Is Provision:</strong> Tools are provided on an "as-is" and "as-available" basis without warranties of any kind. While we rigorously test all algorithms (such as WCAG contrast and cryptographic generators), users should independently verify critical calculations.</p>
-            <p style="color: #cbd5e1; line-height: 1.6;"><strong>3. Acceptable Use:</strong> Users agree not to misuse or attempt automated denial-of-service against our static hosting infrastructure.</p>
-        </div>
-        <div id="content-contact" class="legal-content" style="display: none;">
-            <h3 style="color: #f8fafc; margin-bottom: 12px; font-size: 1.3rem;">Contact Corelume Support</h3>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">Have feedback, feature requests, or questions regarding our suite of online tools? We'd love to hear from you!</p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 8px;"><strong>Official Email:</strong> <a href="mailto:contact@corelumetech.in" style="color: #38bdf8;">contact@corelumetech.in</a></p>
-            <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 8px;"><strong>Developer Organization:</strong> Corelume Tech (https://corelumetech.in)</p>
-            <p style="color: #cbd5e1; line-height: 1.6;"><strong>Response Time:</strong> Typically within 24 to 48 business hours.</p>
-        </div>
-    </div>
-</div>
-<script>
-(function() {
-    function initLegalModal() {
-        const modal = document.getElementById('legal-modal');
-        const closeBtn = document.getElementById('legal-modal-close');
-        if (!modal || !closeBtn) return;
-        
-        const tabs = ['about', 'privacy', 'terms', 'contact'];
-        function showTab(name) {
-            tabs.forEach(t => {
-                const btn = document.getElementById('tab-' + t);
-                const content = document.getElementById('content-' + t);
-                if (btn && content) {
-                    if (t === name) {
-                        btn.style.color = '#38bdf8';
-                        content.style.display = 'block';
-                    } else {
-                        btn.style.color = '#94a3b8';
-                        content.style.display = 'none';
-                    }
-                }
-            });
-            modal.style.display = 'flex';
-        }
-
-        tabs.forEach(t => {
-            const btn = document.getElementById('tab-' + t);
-            if (btn) btn.addEventListener('click', () => showTab(t));
-        });
-
-        document.querySelectorAll('.open-legal-modal').forEach(link => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                const tab = link.getAttribute('data-tab') || 'about';
-                showTab(tab);
-            });
-        });
-
-        closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
-        modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
-    }
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initLegalModal);
-    } else {
-        initLegalModal();
-    }
-})();
-</script>
-
 </body>
 </html>
