@@ -17,24 +17,57 @@
     sfxEnabled = false;
   }
 
+  function triggerClickSynth(ctx, freq) {
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.85, now);
+    master.connect(ctx.destination);
+
+    // Layer 1: Tactile mechanical body thock (pitch sweep)
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime(freq * 1.35, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(Math.max(110, freq * 0.45), now + 0.042);
+    bodyGain.gain.setValueAtTime(0.001, now);
+    bodyGain.gain.linearRampToValueAtTime(0.45, now + 0.002);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(master);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.052);
+
+    // Layer 2: Crisp high-frequency switch snap transient
+    const snapOsc = ctx.createOscillator();
+    const snapFilter = ctx.createBiquadFilter();
+    const snapGain = ctx.createGain();
+    snapOsc.type = 'square';
+    snapOsc.frequency.setValueAtTime(freq * 3.0, now);
+    snapOsc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.018);
+    snapFilter.type = 'bandpass';
+    snapFilter.frequency.setValueAtTime(2200, now);
+    snapFilter.Q.setValueAtTime(1.2, now);
+    snapGain.gain.setValueAtTime(0.001, now);
+    snapGain.gain.linearRampToValueAtTime(0.28, now + 0.0015);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+    snapOsc.connect(snapFilter);
+    snapFilter.connect(snapGain);
+    snapGain.connect(master);
+    snapOsc.start(now);
+    snapOsc.stop(now + 0.025);
+  }
+
   function playClick(freq = 540) {
     if (!sfxEnabled) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.01);
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => triggerClickSynth(audioCtx, freq)).catch(() => {});
+      } else {
+        triggerClickSynth(audioCtx, freq);
+      }
     } catch (e) {
       // Ignore audio errors silently
     }
@@ -148,7 +181,10 @@
         localStorage.setItem('corelume-sfx', String(sfxEnabled));
       } catch (e) {}
       renderSfxBtn();
-      if (sfxEnabled) playClick(660);
+      if (sfxEnabled) {
+        playClick(600);
+        setTimeout(() => playClick(840), 55);
+      }
       showToast(sfxEnabled ? 'Tactile SFX enabled' : 'Tactile SFX muted');
     });
   }
@@ -242,6 +278,9 @@
     Object.entries(workspacePanels).forEach(([key, panel]) => {
       if (panel) panel.classList.toggle('active', key === name);
     });
+    if (name === 'diff' && typeof syncDiffRailThumb === 'function') {
+      requestAnimationFrame(syncDiffRailThumb);
+    }
   }
 
   workspaceTabs.forEach((tab) => {
@@ -1049,6 +1088,117 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
   const diffSimBadge = $('diff-similarity');
   const diffAddedBadge = $('diff-added-count');
   const diffRemovedBadge = $('diff-removed-count');
+  const diffChangePos = $('diff-change-pos');
+  const btnDiffPrev = $('btn-diff-prev');
+  const btnDiffNext = $('btn-diff-next');
+  const diffSideRail = $('diff-side-rail');
+  const diffRailMarkers = $('diff-rail-markers');
+  const diffRailThumb = $('diff-rail-thumb');
+
+  let diffHunks = [];
+  let activeHunkIdx = -1;
+
+  function syncDiffRailThumb() {
+    if (!diffOutput || !diffSideRail || !diffRailThumb) return;
+    const scrollH = diffOutput.scrollHeight;
+    const clientH = diffOutput.clientHeight;
+    const railH = diffSideRail.clientHeight;
+    if (railH <= 0 || scrollH <= 0) return;
+
+    if (scrollH <= clientH + 1) {
+      diffRailThumb.style.top = '0px';
+      diffRailThumb.style.height = railH + 'px';
+      diffSideRail.setAttribute('aria-valuenow', '0');
+      return;
+    }
+
+    const thumbH = Math.max(22, Math.round((clientH / scrollH) * railH));
+    const maxScroll = scrollH - clientH;
+    const maxTop = Math.max(0, railH - thumbH);
+    const ratio = Math.min(1, Math.max(0, diffOutput.scrollTop / maxScroll));
+    diffRailThumb.style.height = thumbH + 'px';
+    diffRailThumb.style.top = Math.round(ratio * maxTop) + 'px';
+    diffSideRail.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+  }
+
+  function updateDiffNavUI() {
+    const total = diffHunks.length;
+    if (diffChangePos) {
+      if (total === 0) {
+        diffChangePos.textContent = '0 changes';
+      } else if (activeHunkIdx >= 0 && activeHunkIdx < total) {
+        diffChangePos.textContent = `Change ${activeHunkIdx + 1} / ${total}`;
+      } else {
+        diffChangePos.textContent = `${total} change${total === 1 ? '' : 's'}`;
+      }
+    }
+    if (btnDiffPrev) btnDiffPrev.disabled = total === 0;
+    if (btnDiffNext) btnDiffNext.disabled = total === 0;
+  }
+
+  function renderDiffRailMarkers(totalRows) {
+    if (!diffRailMarkers) return;
+    if (!totalRows || diffHunks.length === 0) {
+      diffRailMarkers.innerHTML = '';
+      return;
+    }
+    diffRailMarkers.innerHTML = diffHunks
+      .map((h) => {
+        const topPct = (h.startRowIdx / totalRows) * 100;
+        const heightPct = Math.max(2.5, ((h.endRowIdx - h.startRowIdx + 1) / totalRows) * 100);
+        const cls = h.type === 'add' ? 'is-add' : h.type === 'del' ? 'is-del' : 'is-mod';
+        const activeCls = h.index === activeHunkIdx ? ' is-active' : '';
+        return `<div class="diff-marker ${cls}${activeCls}" data-hunk="${h.index}" style="top:${topPct.toFixed(2)}%;height:${heightPct.toFixed(2)}%;" title="Change ${h.index + 1} (${h.type}) — click to jump"></div>`;
+      })
+      .join('');
+  }
+
+  function goToHunk(idx, shouldPlaySound = true) {
+    const total = diffHunks.length;
+    if (total === 0) {
+      showToast('No changes to navigate');
+      return;
+    }
+    const wrapped = ((idx % total) + total) % total;
+    const prevIdx = activeHunkIdx;
+    activeHunkIdx = wrapped;
+
+    diffOutput.querySelectorAll('.diff-row.is-active-hunk').forEach((r) => r.classList.remove('is-active-hunk'));
+    const targetRows = diffOutput.querySelectorAll(`.diff-row[data-hunk="${wrapped}"]`);
+    targetRows.forEach((r) => r.classList.add('is-active-hunk'));
+
+    if (diffRailMarkers) {
+      diffRailMarkers.querySelectorAll('.diff-marker.is-active').forEach((m) => m.classList.remove('is-active'));
+      const activeMarker = diffRailMarkers.querySelector(`.diff-marker[data-hunk="${wrapped}"]`);
+      if (activeMarker) activeMarker.classList.add('is-active');
+    }
+
+    if (targetRows.length > 0) {
+      const firstRow = targetRows[0];
+      const outRect = diffOutput.getBoundingClientRect();
+      const rowRect = firstRow.getBoundingClientRect();
+      const relTop = rowRect.top - outRect.top + diffOutput.scrollTop;
+      const targetTop = relTop - diffOutput.clientHeight / 2 + firstRow.offsetHeight / 2;
+      diffOutput.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }
+
+    updateDiffNavUI();
+    if (shouldPlaySound) {
+      playClick(prevIdx > wrapped && !(prevIdx === total - 1 && wrapped === 0) ? 480 : 640);
+    }
+  }
+
+  function stepDiffHunk(delta) {
+    if (diffHunks.length === 0) {
+      showToast('No changes to navigate');
+      return;
+    }
+    if (activeHunkIdx === -1) {
+      goToHunk(delta > 0 ? 0 : diffHunks.length - 1, true);
+    } else {
+      goToHunk(activeHunkIdx + delta, true);
+    }
+  }
 
   function computeLCS(a, b) {
     const m = a.length;
@@ -1137,12 +1287,18 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
     const origText = diffOriginal.value;
     const modText = diffModified.value;
 
+    diffHunks = [];
+    activeHunkIdx = -1;
+
     if (!origText && !modText) {
       diffOutput.innerHTML =
         '<div style="padding: 16px; color: var(--ink-subtle);">Enter text in both panes to inspect line and word-level differences.</div>';
       diffSimBadge.textContent = 'Similarity: 100%';
       diffAddedBadge.textContent = '+0 added';
       diffRemovedBadge.textContent = '-0 removed';
+      renderDiffRailMarkers(0);
+      updateDiffNavUI();
+      requestAnimationFrame(syncDiffRailThumb);
       return;
     }
 
@@ -1154,7 +1310,7 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
     let removed = 0;
     let unchanged = 0;
 
-    // Pair adjacent del + add blocks for word-level inline highlighting
+    // Pair adjacent del + add blocks into change hunks for word-level highlighting + side slider markers
     const rowsHtml = [];
     for (let idx = 0; idx < ops.length; idx++) {
       const op = ops[idx];
@@ -1163,13 +1319,16 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
         rowsHtml.push(
           `<div class="diff-row"><span class="diff-ln">${op.aIdx + 1}</span><span class="diff-ln">${op.bIdx + 1}</span><span class="diff-sign"> </span><span class="diff-code">${escapeHtml(op.val)}</span></div>`
         );
-      } else if (op.type === 'del') {
-        // Gather contiguous del + add block
+      } else {
         const dels = [];
         const adds = [];
         while (idx < ops.length && ops[idx].type === 'del') dels.push(ops[idx++]);
         while (idx < ops.length && ops[idx].type === 'add') adds.push(ops[idx++]);
         idx--; // step back for outer loop
+
+        const hunkIdx = diffHunks.length;
+        const startRowIdx = rowsHtml.length;
+        const hunkType = dels.length > 0 && adds.length > 0 ? 'mod' : adds.length > 0 ? 'add' : 'del';
 
         const pairCount = Math.min(dels.length, adds.length);
         const pairedHighlights = [];
@@ -1182,7 +1341,7 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
           const code =
             p < pairCount ? pairedHighlights[p].oldHtml : escapeHtml(d.val);
           rowsHtml.push(
-            `<div class="diff-row is-del"><span class="diff-ln">${d.aIdx + 1}</span><span class="diff-ln"></span><span class="diff-sign">-</span><span class="diff-code">${code}</span></div>`
+            `<div class="diff-row is-del" data-hunk="${hunkIdx}"><span class="diff-ln">${d.aIdx + 1}</span><span class="diff-ln"></span><span class="diff-sign">-</span><span class="diff-code">${code}</span></div>`
           );
         });
         adds.forEach((a, p) => {
@@ -1190,14 +1349,16 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
           const code =
             p < pairCount ? pairedHighlights[p].newHtml : escapeHtml(a.val);
           rowsHtml.push(
-            `<div class="diff-row is-add"><span class="diff-ln"></span><span class="diff-ln">${a.bIdx + 1}</span><span class="diff-sign">+</span><span class="diff-code">${code}</span></div>`
+            `<div class="diff-row is-add" data-hunk="${hunkIdx}"><span class="diff-ln"></span><span class="diff-ln">${a.bIdx + 1}</span><span class="diff-sign">+</span><span class="diff-code">${code}</span></div>`
           );
         });
-      } else if (op.type === 'add') {
-        added++;
-        rowsHtml.push(
-          `<div class="diff-row is-add"><span class="diff-ln"></span><span class="diff-ln">${op.bIdx + 1}</span><span class="diff-sign">+</span><span class="diff-code">${escapeHtml(op.val)}</span></div>`
-        );
+
+        diffHunks.push({
+          index: hunkIdx,
+          startRowIdx,
+          endRowIdx: rowsHtml.length - 1,
+          type: hunkType
+        });
       }
     }
 
@@ -1207,23 +1368,115 @@ Call support at +1 (415) 555-0192 or review 42 benchmark metrics across 3.5 seco
     diffAddedBadge.textContent = `+${added} added`;
     diffRemovedBadge.textContent = `-${removed} removed`;
     diffOutput.innerHTML = rowsHtml.join('');
+
+    if (diffHunks.length > 0) activeHunkIdx = 0;
+    renderDiffRailMarkers(rowsHtml.length);
+    if (activeHunkIdx === 0) {
+      diffOutput.querySelectorAll('.diff-row[data-hunk="0"]').forEach((r) => r.classList.add('is-active-hunk'));
+    }
+    updateDiffNavUI();
+    requestAnimationFrame(syncDiffRailThumb);
   }
 
   diffOriginal.addEventListener('input', renderDiff);
   diffModified.addEventListener('input', renderDiff);
+  if (diffOutput) diffOutput.addEventListener('scroll', syncDiffRailThumb);
+  window.addEventListener('resize', syncDiffRailThumb);
 
-  const SAMPLE_DIFF_A = `server_host=api.corelumetech.in
+  if (btnDiffPrev) btnDiffPrev.addEventListener('click', () => stepDiffHunk(-1));
+  if (btnDiffNext) btnDiffNext.addEventListener('click', () => stepDiffHunk(1));
+
+  if (diffSideRail) {
+    let isScrubbingRail = false;
+    function scrubToPointer(clientY) {
+      const rect = diffSideRail.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      const maxScroll = Math.max(0, diffOutput.scrollHeight - diffOutput.clientHeight);
+      diffOutput.scrollTop = ratio * maxScroll;
+      syncDiffRailThumb();
+    }
+
+    diffSideRail.addEventListener('pointerdown', (e) => {
+      const marker = e.target.closest('.diff-marker');
+      if (marker) {
+        e.stopPropagation();
+        goToHunk(Number(marker.dataset.hunk), true);
+        return;
+      }
+      isScrubbingRail = true;
+      if (diffSideRail.setPointerCapture) diffSideRail.setPointerCapture(e.pointerId);
+      scrubToPointer(e.clientY);
+    });
+
+    diffSideRail.addEventListener('pointermove', (e) => {
+      if (!isScrubbingRail) return;
+      scrubToPointer(e.clientY);
+    });
+
+    const endScrub = () => {
+      isScrubbingRail = false;
+    };
+    diffSideRail.addEventListener('pointerup', endScrub);
+    diffSideRail.addEventListener('pointercancel', endScrub);
+    diffSideRail.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        stepDiffHunk(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        stepDiffHunk(-1);
+      }
+    });
+  }
+
+  const SAMPLE_DIFF_A = `# Corelume Edge Gateway Configuration
+service_name=corelume-gateway
+server_host=api.corelumetech.in
 port=8080
+region=us-east-1
+worker_threads=4
+tls_min_version=TLSv1.2
+cache_backend=memory
 cache_ttl=300
+cache_max_items=5000
+rate_limit_enabled=false
+rate_limit_rpm=600
+cors_origins=https://corelumetech.in
 log_level=info
-enable_metrics=false`;
+log_format=text
+enable_metrics=false
+metrics_port=9090
+health_check_path=/health
+graceful_shutdown_sec=10
+feature_json_tree=false
+feature_diff_slider=false
+feature_audio_sfx=legacy
+max_payload_mb=5`;
 
-  const SAMPLE_DIFF_B = `server_host=edge.corelumetech.in
+  const SAMPLE_DIFF_B = `# Corelume Edge Gateway Configuration
+service_name=corelume-gateway
+server_host=edge.corelumetech.in
 port=8443
+region=us-east-1
+worker_threads=8
+tls_min_version=TLSv1.3
+cache_backend=memory
 cache_ttl=300
+cache_max_items=10000
+rate_limit_enabled=true
+rate_limit_rpm=1200
+cors_origins=https://corelumetech.in
 log_level=warn
+log_format=json
 enable_metrics=true
-rate_limit=1200`;
+metrics_port=9090
+health_check_path=/healthz
+graceful_shutdown_sec=15
+feature_json_tree=true
+feature_diff_slider=true
+feature_audio_sfx=mechanical-v2
+max_payload_mb=10`;
 
   $('btn-diff-sample').addEventListener('click', () => {
     diffOriginal.value = SAMPLE_DIFF_A;
@@ -1805,10 +2058,38 @@ Learn more at [Corelume Text Tools](https://text-tools.corelumetech.in/).`;
       }
     }
 
+    // Diff Checker change navigation shortcuts (work even inside diff textareas for Alt+Arrows / F7)
+    if (activeWorkspace === 'diff') {
+      if ((e.altKey && e.key === 'ArrowDown') || (e.key === 'F7' && !e.shiftKey)) {
+        e.preventDefault();
+        stepDiffHunk(1);
+        return;
+      }
+      if ((e.altKey && e.key === 'ArrowUp') || (e.key === 'F7' && e.shiftKey)) {
+        e.preventDefault();
+        stepDiffHunk(-1);
+        return;
+      }
+    }
+
     // Ignore plain shortcuts while typing in form controls
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (isCtrlOrCmd || e.altKey) return;
+
+    if (activeWorkspace === 'diff') {
+      const lower = e.key.toLowerCase();
+      if (lower === 'n' || lower === 'j') {
+        e.preventDefault();
+        stepDiffHunk(1);
+        return;
+      }
+      if (lower === 'p' || lower === 'k') {
+        e.preventDefault();
+        stepDiffHunk(-1);
+        return;
+      }
+    }
 
     if (e.key === '?') {
       e.preventDefault();
